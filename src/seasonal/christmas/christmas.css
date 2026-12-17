@@ -1,0 +1,265 @@
+/* ❄️ Christmas update. See config.ts to turn it off or remove it. */
+
+/* Icicles grow down; snow and frost are drawn by snow-engine.ts */
+.xmas-ice {
+  transform-origin: 50% 0;
+  animation: xmas-settle 5s cubic-bezier(0.22, 0.8, 0.3, 1) 3s backwards;
+}
+.xmas-snowfall {
+  animation: xmas-fade 1.6s ease-out 0.2s backwards;
+}
+
+/* Snow layers on the cards below the hero */
+.xmas-ledge {
+  position: absolute;
+  z-index: 31;
+  pointer-events: none;
+}
+.xmas-scroller {
+  position: relative;
+  padding-top: 28px;
+  margin-top: -28px;
+}
+
+/* Footer snow: links get a dark backing and the small print turns dark, so both stay readable on white */
+.xmas-snowy > .z-20 a.footer-glass-pill {
+  background: rgb(10 16 30 / 0.86);
+  color: #fff;
+}
+.xmas-snowy > .z-20 button {
+  background-color: rgb(10 16 30 / 0.86);
+}
+.xmas-snowy > .z-20 > div:first-child {
+  color: #26344f;
+}
+/* The big background lettering would show in pieces above the snow */
+.xmas-snowy > .footer-giant-bg-text {
+  opacity: 0 !important;
+}
+/* Phones: move the heading and buttons up, so there's enough snow to play in above the links */
+@media (max-width: 767px) {
+  .xmas-snowy > .z-10 {
+    padding-bottom: 96px;
+  }
+}
+.xmas-rolling,
+.xmas-rolling * {
+  cursor: grabbing !important;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Round string lights: drop in, switch on one by one, then glow in turn */
+.xmas-lights-drop {
+  animation: xmas-drop 1.5s cubic-bezier(0.16, 1, 0.3, 1) 0.2s backwards;
+}
+.xmas-bulb {
+  transform-origin: 0 0;
+  animation: xmas-sway 5s ease-in-out calc(var(--i) * -0.41s) infinite;
+}
+.xmas-bulb > span {
+  position: absolute;
+  border-radius: 9999px;
+}
+.xmas-socket {
+  left: -4px;
+  top: -2px;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px !important;
+  background: linear-gradient(to right, #1a1410, #a5854b 45%, #4d3a1c 80%);
+}
+.xmas-globe {
+  --size: 20px;
+  left: calc(var(--size) / -2);
+  top: 5px;
+  width: var(--size);
+  height: var(--size);
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 32% 26%, rgb(255 255 255 / 0.95) 0 7%, transparent 20%),
+    radial-gradient(circle at 70% 80%, rgb(255 255 255 / 0.4) 0, transparent 24%),
+    radial-gradient(circle at 50% 46%, var(--glass));
+}
+/* Darkens the glass as the light inside fades */
+.xmas-globe-dim {
+  position: absolute;
+  inset: 0;
+  background: rgb(6 8 16 / 0.6);
+  animation: xmas-dim 4s ease-in-out calc(2s + var(--phase) * 0.8s) infinite backwards;
+}
+.xmas-halo {
+  left: -60px;
+  top: -45px;
+  width: 120px;
+  height: 120px;
+  background: radial-gradient(
+    circle,
+    rgb(var(--glow) / 0.75) 0%,
+    rgb(var(--glow) / 0.42) 13%,
+    rgb(var(--glow) / 0.16) 32%,
+    rgb(var(--glow) / 0.05) 50%,
+    rgb(var(--glow) / 0) 70%
+  );
+  animation:
+    xmas-fade 0.6s ease-out calc(1s + var(--i) * 0.05s) backwards,
+    xmas-glow 4s ease-in-out calc(2s + var(--phase) * 0.8s) infinite;
+}
+.xmas-fairy {
+  width: 18px;
+  height: 18px;
+  margin: -9px;
+  border-radius: 9999px;
+  background: radial-gradient(circle, #fff8e6 0 11%, rgb(255 206 120 / 0.55) 18%, rgb(255 190 90 / 0.16) 44%, transparent 70%);
+  animation: xmas-twinkle 2.6s ease-in-out calc(var(--phase) * -0.61s) infinite;
+}
+@media (max-width: 640px) {
+  .xmas-globe {
+    --size: 17px;
+  }
+}
+
+/* Music button */
+.xmas-eq {
+  transform-origin: 50% 100%;
+  animation: xmas-eq 1.05s ease-in-out infinite;
+}
+.xmas-music.is-playing::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: 9999px;
+  border: 1px solid rgb(255 130 115 / 0.7);
+  pointer-events: none;
+  animation: xmas-ring 2.2s ease-out infinite;
+}
+
+/* The hand that shows how to roll a snowball */
+.xmas-hand > svg {
+  transform-origin: 40% 10%;
+  transition: transform 0.25s ease-out;
+}
+.xmas-hand.is-down > svg {
+  transform: scale(0.88);
+}
+.xmas-press {
+  position: absolute;
+  left: -3px;
+  top: -10px;
+  width: 34px;
+  height: 34px;
+  border-radius: 9999px;
+  border: 2px solid rgb(27 41 66 / 0.55);
+  background: rgb(27 41 66 / 0.14);
+  transform: scale(0.3);
+  opacity: 0;
+  transition:
+    transform 0.3s ease-out,
+    opacity 0.3s ease-out;
+}
+.xmas-hand.is-down > .xmas-press {
+  transform: scale(1);
+  opacity: 1;
+}
+.xmas-swipe {
+  animation: xmas-swipe 3.4s cubic-bezier(0.45, 0, 0.35, 1) infinite;
+}
+
+@keyframes xmas-swipe {
+  0% {
+    opacity: 0;
+    transform: translate(-44px, 6px);
+  }
+  18% {
+    opacity: 1;
+    transform: translate(-44px, 6px);
+  }
+  72% {
+    opacity: 1;
+    transform: translate(44px, -8px);
+  }
+  90%,
+  100% {
+    opacity: 0;
+    transform: translate(52px, -8px);
+  }
+}
+@keyframes xmas-settle {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes xmas-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes xmas-drop {
+  from {
+    transform: translateY(-190px);
+  }
+}
+@keyframes xmas-sway {
+  0%,
+  100% {
+    transform: rotate(-7deg);
+  }
+  50% {
+    transform: rotate(7deg);
+  }
+}
+@keyframes xmas-glow {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+@keyframes xmas-dim {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  50% {
+    opacity: 0.75;
+  }
+}
+@keyframes xmas-twinkle {
+  0%,
+  100% {
+    opacity: 0.95;
+  }
+  50% {
+    opacity: 0.2;
+  }
+}
+@keyframes xmas-eq {
+  0%,
+  100% {
+    transform: scaleY(0.3);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+@keyframes xmas-ring {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [class*="xmas-"] {
+    animation: none !important;
+  }
+  .xmas-globe-dim {
+    opacity: 0;
+  }
+}

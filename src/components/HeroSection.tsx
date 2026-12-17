@@ -1,4 +1,4 @@
-import { useRef, useState, useEffect } from "react";
+import { useRef, useState, useEffect, lazy, Suspense } from "react";
 import { motion } from "framer-motion";
 import { ChevronRight } from "lucide-react";
 
@@ -19,6 +19,13 @@ import kickboxingImg from "@/assets/categories/kickboxing.jpg";
 import zumbaImg from "@/assets/categories/zumba.jpg";
 import hiitImg from "@/assets/categories/hiit.jpg";
 import cardioImg from "@/assets/categories/cardio.jpg";
+
+// CHRISTMAS (start): to turn off or remove, see src/seasonal/christmas/config.ts
+import { isChristmas } from "@/seasonal/christmas/config";
+const HeroChristmas = lazy(() => import("@/seasonal/christmas/HeroChristmas"));
+const CardSnow = lazy(() => import("@/seasonal/christmas/CardSnow"));
+const TitleSnow = lazy(() => import("@/seasonal/christmas/TitleSnow"));
+// CHRISTMAS (end)
 
 // ── 4 Columns: 16 unique activity categories, zero duplicates ──
 // Col 1 (far left — smallest)
@@ -99,7 +106,6 @@ const FloatingCard = ({
         alt={label}
         className="w-full h-full object-cover transition-transform duration-[1.5s] ease-out group-hover:scale-110"
         loading="eager"
-        decoding="async"
       />
       {/* Bottom gradient */}
       <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/5 to-transparent" />
@@ -156,7 +162,21 @@ const ScrollColumn = ({
       >
         {/* Duplicate cards for seamless loop */}
         {[...cards, ...cards].map((card, i) => (
-          <FloatingCard key={`${card.label}-${i}`} src={card.src} label={card.label} size={size} />
+          <div key={`${card.label}-${i}`} className="relative flex-shrink-0">
+            <FloatingCard src={card.src} label={card.label} size={size} />
+            {/* CHRISTMAS (start) */}
+            {isChristmas && (
+              <Suspense fallback={null}>
+                <CardSnow
+                  id={card.label.toLowerCase().replace(/[^a-z]+/g, "-")}
+                  seed={card.label.length * 31 + (i % cards.length) * 7}
+                  size={size}
+                  radiusClass={sizeClasses[size].radius}
+                />
+              </Suspense>
+            )}
+            {/* CHRISTMAS (end) */}
+          </div>
         ))}
       </div>
     </div>
@@ -289,6 +309,13 @@ const HeroSection = () => {
           <br />
           FARE
         </h1>
+        {/* CHRISTMAS (start) */}
+        {isChristmas && (
+          <Suspense fallback={null}>
+            <TitleSnow />
+          </Suspense>
+        )}
+        {/* CHRISTMAS (end) */}
         <motion.p
           initial={{ opacity: 0, x: -20 }}
           animate={{ opacity: 1, x: 0 }}
@@ -299,6 +326,14 @@ const HeroSection = () => {
         </motion.p>
       </motion.div>
 
+
+      {/* CHRISTMAS (start) */}
+      {isChristmas && (
+        <Suspense fallback={null}>
+          <HeroChristmas />
+        </Suspense>
+      )}
+      {/* CHRISTMAS (end) */}
 
       {/* ── CSS ANIMATIONS ── */}
       <style>{`

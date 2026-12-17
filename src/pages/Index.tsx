@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, lazy, Suspense } from "react";
 import Navbar from "@/components/Navbar";
 import HeroSection from "@/components/HeroSection";
 import ActivitiesSection from "@/components/ActivitiesSection";
@@ -11,6 +11,11 @@ import CityAvailabilitySection from "@/components/CityAvailabilitySection";
 import FAQSection from "@/components/FAQSection";
 import { CinematicFooter } from "@/components/ui/motion-footer";
 import PageSEO from "@/components/PageSEO";
+
+// CHRISTMAS (start): to turn off or remove, see src/seasonal/christmas/config.ts
+import { isChristmas } from "@/seasonal/christmas/config";
+const LandingChristmas = lazy(() => import("@/seasonal/christmas/LandingChristmas"));
+// CHRISTMAS (end)
 
 const HOMEPAGE_TITLE = "Pay Per Go Fitness | FitFare";
 const HOMEPAGE_DESCRIPTION =
@@ -152,6 +157,14 @@ const Index = () => {
           {/* 09. FAQ */}
           <FAQSection />
         </div>
+
+        {/* CHRISTMAS (start) */}
+        {isChristmas && (
+          <Suspense fallback={null}>
+            <LandingChristmas />
+          </Suspense>
+        )}
+        {/* CHRISTMAS (end) */}
       </main>
 
       {/* 12. Cinematic Footer */}

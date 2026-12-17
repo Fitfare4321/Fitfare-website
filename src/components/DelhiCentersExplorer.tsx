@@ -1,254 +1,29 @@
-import { useState, useMemo, useRef } from "react";
+import { useState, useMemo, useRef, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { Search, SlidersHorizontal, X, Dumbbell, Filter, ArrowLeft } from "lucide-react";
+import { CardRow } from "@/components/CardRow";
+import { CategoryTiles } from "@/components/CategoryTiles";
+import { CenterCard } from "@/components/CenterCard";
+import { CARD_CORNERS } from "@/lib/mist-card";
 import {
-  Search,
-  SlidersHorizontal,
-  MapPin,
-  Star,
-  Check,
-  X,
-  Dumbbell,
-  Filter,
-  CheckCircle2,
-  ShieldCheck,
-} from "lucide-react";
+  CENTER_CATEGORIES,
+  SOUTH_DELHI,
+  fetchDelhiCenters,
+  groupByCategory,
+  isInArea,
+  type DelhiCenter,
+} from "@/lib/delhi-centers";
 
-// Top quality images for Delhi Fitness Centres
-import gymInteriorImg from "@/assets/gym_interior_color_1790323279413.jpg";
-import dumbbellsImg from "@/assets/dumbbells_color_1790323293289.jpg";
-import heroCardGymImg from "@/assets/hero-card-gym.jpg";
-import pilatesImg from "@/assets/categories/pilates.jpg";
-import boxingImg from "@/assets/categories/boxing.jpg";
-import yogaImg from "@/assets/categories/yoga.jpg";
-import crossfitImg from "@/assets/categories/crossfit.jpg";
-import swimmingImg from "@/assets/categories/swimming.jpg";
+const ALL_AREAS = "All Localities";
+/** Views other than a single category: a row per activity, or every centre in one grid. */
+const VIEW_ROWS = "All Activities";
+const VIEW_ALL = "All centres";
+const CATEGORY_OPTIONS = [VIEW_ROWS, ...CENTER_CATEGORIES];
 
-export interface DelhiCenter {
-  id: string;
-  cardNumber: string; // e.g. "CARD 1"
-  name: string;
-  category: "Gym & Strength" | "Pilates" | "Functional & HIIT" | "Boxing & Combat" | "Yoga & Mindfulness" | "CrossFit" | "Swimming";
-  locality: string;
-  fullAddress: string;
-  pricePerSession: number;
-  originalPrice?: number;
-  rating: number;
-  reviewsCount: number;
-  image: string;
-  // Stylized two-tone headline matching reference: "Set up your event in minutes: name it, date it, done."
-  headline: {
-    light1: string;
-    bold1: string;
-    light2: string;
-    bold2: string;
-  };
-  amenities: string[];
-  timing: string;
-  nextSlot: string;
-}
-
-export const DELHI_CENTERS: DelhiCenter[] = [
-  {
-    id: "delhi-ozone-defcol",
-    cardNumber: "CARD 1",
-    name: "Ozone Luxury Fitness & Club",
-    category: "Gym & Strength",
-    locality: "Defence Colony",
-    fullAddress: "D-Block, Main Ring Road, Defence Colony, South Delhi",
-    pricePerSession: 349,
-    originalPrice: 700,
-    rating: 4.92,
-    reviewsCount: 284,
-    image: gymInteriorImg,
-    headline: {
-      light1: "Train at ",
-      bold1: "Ozone Luxury Fitness",
-      light2: ": Olympic racks, Swedish sauna, ",
-      bold2: "no contract.",
-    },
-    amenities: ["Swedish Sauna", "Olympic Barbells", "Valet Parking", "Lockers & Shower"],
-    timing: "06:00 AM – 10:30 PM",
-    nextSlot: "Today, 05:30 PM",
-  },
-  {
-    id: "delhi-reformer-sanctum",
-    cardNumber: "CARD 2",
-    name: "The Reformer Sanctum",
-    category: "Pilates",
-    locality: "Hauz Khas",
-    fullAddress: "Near Village Gate, Hauz Khas Enclave, South Delhi",
-    pricePerSession: 499,
-    originalPrice: 1000,
-    rating: 4.96,
-    reviewsCount: 198,
-    image: pilatesImg,
-    headline: {
-      light1: "Book your ",
-      bold1: "Reformer Pilates slot",
-      light2: ": arrive, align, ",
-      bold2: "done.",
-    },
-    amenities: ["Allegro 2 Reformers", "Certified Masters", "Showers", "Private Lockers"],
-    timing: "07:00 AM – 08:30 PM",
-    nextSlot: "Today, 06:00 PM",
-  },
-  {
-    id: "delhi-cult-cp",
-    cardNumber: "CARD 3",
-    name: "Cult.fit Elite Flagship Hub",
-    category: "Functional & HIIT",
-    locality: "Connaught Place",
-    fullAddress: "Inner Circle, Block F, Connaught Place, Central Delhi",
-    pricePerSession: 299,
-    originalPrice: 650,
-    rating: 4.88,
-    reviewsCount: 520,
-    image: heroCardGymImg,
-    headline: {
-      light1: "Access ",
-      bold1: "Cult CP Flagship",
-      light2: ": high-energy turf, ",
-      bold2: "zero lock-in.",
-    },
-    amenities: ["Sled Turf Track", "Kettlebell Zone", "DJ Audio System", "Shower & Towel"],
-    timing: "06:00 AM – 10:00 PM",
-    nextSlot: "Today, 07:00 PM",
-  },
-  {
-    id: "delhi-iron-haven",
-    cardNumber: "CARD 4",
-    name: "Iron Haven Barbell Club",
-    category: "Gym & Strength",
-    locality: "Saket",
-    fullAddress: "Press Enclave Marg, Saket Business District, South Delhi",
-    pricePerSession: 249,
-    originalPrice: 500,
-    rating: 4.93,
-    reviewsCount: 342,
-    image: dumbbellsImg,
-    headline: {
-      light1: "Crush your ",
-      bold1: "PR in minutes",
-      light2: ": chalk up, lift, ",
-      bold2: "done.",
-    },
-    amenities: ["Eleiko Steel Plates", "Deadlift Jacks", "Chalk Allowed", "Cold Showers"],
-    timing: "05:30 AM – 11:00 PM",
-    nextSlot: "Today, 06:30 PM",
-  },
-  {
-    id: "delhi-strike-mma",
-    cardNumber: "CARD 5",
-    name: "Strike MMA & Combat Lab",
-    category: "Boxing & Combat",
-    locality: "Dwarka",
-    fullAddress: "Sector 12 Metro Plaza, Dwarka, West Delhi",
-    pricePerSession: 299,
-    originalPrice: 600,
-    rating: 4.87,
-    reviewsCount: 165,
-    image: boxingImg,
-    headline: {
-      light1: "Step into the ",
-      bold1: "Boxing Ring",
-      light2: ": handwraps on, spar, ",
-      bold2: "power.",
-    },
-    amenities: ["Pro Boxing Ring", "Aqua Heavy Bags", "Gloves Included", "Steam Bath"],
-    timing: "06:30 AM – 09:30 PM",
-    nextSlot: "Today, 07:30 PM",
-  },
-  {
-    id: "delhi-ananda-yoga",
-    cardNumber: "CARD 6",
-    name: "Ananda Zen Shala",
-    category: "Yoga & Mindfulness",
-    locality: "Vasant Kunj",
-    fullAddress: "Nelson Mandela Marg, Pocket 8, Vasant Kunj, South Delhi",
-    pricePerSession: 349,
-    originalPrice: 750,
-    rating: 4.95,
-    reviewsCount: 215,
-    image: yogaImg,
-    headline: {
-      light1: "Enter your ",
-      bold1: "Zen Sanctuary",
-      light2: ": unroll mat, breathe, ",
-      bold2: "reset.",
-    },
-    amenities: ["Manduka Cork Mats", "Aromatherapy", "Herbal Tea Bar", "Showers"],
-    timing: "06:00 AM – 08:00 PM",
-    nextSlot: "Tomorrow, 07:00 AM",
-  },
-  {
-    id: "delhi-crossfit-vayu",
-    cardNumber: "CARD 7",
-    name: "CrossFit Vayu Lab",
-    category: "CrossFit",
-    locality: "South Extension",
-    fullAddress: "South Extension Part 2, Ring Road, South Delhi",
-    pricePerSession: 329,
-    originalPrice: 650,
-    rating: 4.89,
-    reviewsCount: 178,
-    image: crossfitImg,
-    headline: {
-      light1: "Conquer the ",
-      bold1: "Daily WOD",
-      light2: ": push sleds, sweat, ",
-      bold2: "conquer.",
-    },
-    amenities: ["Rogue Fitness Rigs", "Assault Bikes", "Concept2 Rowers", "Locker Room"],
-    timing: "06:00 AM – 09:00 PM",
-    nextSlot: "Today, 06:00 PM",
-  },
-  {
-    id: "delhi-aquafit-club",
-    cardNumber: "CARD 8",
-    name: "AquaFit Olympic Aquatic Centre",
-    category: "Swimming",
-    locality: "Greater Kailash",
-    fullAddress: "Adjacent Siri Fort Road, GK 1, South Delhi",
-    pricePerSession: 399,
-    originalPrice: 800,
-    rating: 4.91,
-    reviewsCount: 232,
-    image: swimmingImg,
-    headline: {
-      light1: "Dive into ",
-      bold1: "Heated Olympic Lanes",
-      light2: ": 50m lap pool, ",
-      bold2: "swim free.",
-    },
-    amenities: ["50m Heated Pool", "UV Sanitized", "Steam Room", "Sun Deck"],
-    timing: "06:00 AM – 09:30 PM",
-    nextSlot: "Today, 05:00 PM",
-  },
-];
-
-const LOCALITY_OPTIONS = [
-  "All Localities",
-  "Connaught Place",
-  "South Delhi",
-  "Defence Colony",
-  "Hauz Khas",
-  "Saket",
-  "Dwarka",
-  "Vasant Kunj",
-  "South Extension",
-  "Greater Kailash",
-];
-
-const CATEGORY_OPTIONS = [
-  "All Activities",
-  "Gym & Strength",
-  "Pilates",
-  "Functional & HIIT",
-  "Boxing & Combat",
-  "Yoga & Mindfulness",
-  "CrossFit",
-  "Swimming",
-];
+/** Cards shown at first, and added by each "Show more". */
+const PAGE_SIZE = 12;
+/** Cards in each activity row before its "See all" card. */
+const ROW_SIZE = 10;
 
 interface DelhiSearchPillProps {
   searchQuery: string;
@@ -348,168 +123,98 @@ export const DelhiSearchPill = ({
 
 /**
  * ═════════════════════════════════════════════════════════════════
- * CENTER CARD COMPONENT (Matching Image 2 reference exactly)
- * - Ultra-rounded squircle border: rounded-[36px]
- * - Distinct thick white/subtle border ring: border-[3px] border-white/90
- * - Crisp white card body (bg-white text-slate-900)
- * - Inner squircle image: rounded-[26px] with rich contrast
- * - Bottom typography:
- *   - "CARD 1" in uppercase light muted text
- *   - Two-tone styled headline: "Set up your event in minutes: name it, date it, done."
- * ═════════════════════════════════════════════════════════════════
- */
-interface CenterCardProps {
-  center: DelhiCenter;
-  index: number;
-  onBook: (center: DelhiCenter) => void;
-}
-
-export const CenterCard = ({ center, index, onBook }: CenterCardProps) => {
-  // Concentric corner geometry: outer radius = inner radius + padding
-  const padding = 8;
-  const innerRadius = 26;
-  const outerRadius = innerRadius + padding; // 34px
-
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: 24 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "-40px" }}
-      transition={{ duration: 0.45, delay: index * 0.06, ease: [0.16, 1, 0.3, 1] }}
-      whileHover={{ y: -6, scale: 1.012 }}
-      whileTap={{ scale: 0.985 }}
-      style={{
-        padding: `${padding}px`,
-        borderRadius: `${outerRadius}px`,
-      }}
-      className="group relative flex flex-col bg-white shadow-[0_16px_40px_rgba(0,0,0,0.3)] hover:shadow-[0_24px_55px_rgba(0,0,0,0.45)] transition-all duration-300 select-none cursor-pointer overflow-hidden"
-      onClick={() => onBook(center)}
-    >
-      {/* ── TOP INNER SQUIRCLE IMAGE (Exact concentric radius: 26px) ── */}
-      <div
-        style={{ borderRadius: `${innerRadius}px` }}
-        className="relative w-full aspect-[1.48/1] overflow-hidden bg-neutral-900 ring-1 ring-black/5"
-      >
-        <img
-          src={center.image}
-          alt={center.name}
-          className="w-full h-full object-cover object-center group-hover:scale-106 transition-transform duration-700 ease-out"
-          loading="lazy"
-        />
-
-        {/* Apple 3D Bezel / Inner Shadow effect */}
-        <div
-          style={{ borderRadius: `${innerRadius}px` }}
-          className="absolute inset-0 pointer-events-none shadow-[inset_0_2px_8px_rgba(0,0,0,0.22)] ring-1 ring-black/10"
-        />
-      </div>
-
-      {/* ── BOTTOM TYPOGRAPHY AREA (Exact Image 2 Syntax & Proportions) ── */}
-      <div className="pt-4 pb-2 px-1.5 flex flex-col">
-        {/* Label matching "CARD 1" in reference */}
-        <div className="text-[12px] sm:text-[13px] font-bold uppercase tracking-[0.16em] text-[#9CA3AF] mb-2 sm:mb-2.5">
-          {center.cardNumber}
-        </div>
-
-        {/* Styled Headline matching "Set up your event in minutes: name it, date it, done." */}
-        <p className="text-[17px] sm:text-[19px] md:text-[20px] font-normal leading-[1.3] text-[#9CA3AF] tracking-[-0.015em]">
-          {center.headline.light1}
-          <span className="font-extrabold text-neutral-950">
-            {center.headline.bold1}
-          </span>
-          {center.headline.light2}
-          <span className="font-extrabold text-neutral-950">
-            {center.headline.bold2}
-          </span>
-        </p>
-      </div>
-    </motion.div>
-  );
-};
-
-/**
- * ═════════════════════════════════════════════════════════════════
  * MAIN SECTION: DELHI CENTRES EXPLORER
  * Includes:
  * - Header with badge & subtitle
  * - Image 1 Search Pill
- * - Location / Activity Filter pills
+ * - Location pills and activity photo tiles
  * - Filter Drawer / Popover Modal
- * - Grid of Image 2 Center Cards
- * - Booking / Slot preview modal
+ * - Grid of expandable Center Cards
  * ═════════════════════════════════════════════════════════════════
  */
 export const DelhiCentersSection = () => {
+  const [centers, setCenters] = useState<DelhiCenter[]>([]);
+  const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedLocality, setSelectedLocality] = useState("All Localities");
-  const [selectedCategory, setSelectedCategory] = useState("All Activities");
-  const [maxPrice, setMaxPrice] = useState<number>(600);
+  const [selectedLocality, setSelectedLocality] = useState(ALL_AREAS);
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+  const [view, setView] = useState<string>(VIEW_ROWS); // VIEW_ROWS, VIEW_ALL or a category
   const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
-  const [selectedCenterForBooking, setSelectedCenterForBooking] = useState<DelhiCenter | null>(null);
-  const [bookingConfirmed, setBookingConfirmed] = useState(false);
 
-  const sectionRef = useRef<HTMLDivElement>(null);
+  const load = useCallback((signal?: AbortSignal) => {
+    setStatus("loading");
+    fetchDelhiCenters(signal)
+      .then((list) => {
+        setCenters(list);
+        setStatus("ready");
+      })
+      .catch(() => {
+        if (!signal?.aborted) setStatus("error");
+      });
+  }, []);
 
-  // Active filter count
-  const activeFilterCount = useMemo(() => {
-    let count = 0;
-    if (selectedLocality !== "All Localities") count++;
-    if (selectedCategory !== "All Activities") count++;
-    if (maxPrice < 600) count++;
-    return count;
-  }, [selectedLocality, selectedCategory, maxPrice]);
+  useEffect(() => {
+    const controller = new AbortController();
+    load(controller.signal);
+    return () => controller.abort();
+  }, [load]);
 
-  // Filtered centers
+  // Start again from the first page whenever the results change
+  useEffect(() => {
+    setVisibleCount(PAGE_SIZE);
+  }, [searchQuery, selectedLocality, view]);
+
+  // Areas that have centres: busiest first for the chips, A–Z for the filter window
+  const { popularAreas, allAreas } = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const { area } of centers) if (area) counts.set(area, (counts.get(area) ?? 0) + 1);
+    const byCount = [...counts].sort((a, b) => b[1] - a[1]).map(([area]) => area);
+    return {
+      popularAreas: [ALL_AREAS, SOUTH_DELHI, ...byCount.slice(0, 5)],
+      allAreas: [ALL_AREAS, SOUTH_DELHI, ...[...byCount].sort((a, b) => a.localeCompare(b))],
+    };
+  }, [centers]);
+
+  const isCategoryView = view !== VIEW_ROWS && view !== VIEW_ALL;
+  const activeFilterCount = Number(selectedLocality !== ALL_AREAS) + Number(isCategoryView);
+
   const filteredCenters = useMemo(() => {
-    return DELHI_CENTERS.filter((center) => {
-      // Search query filter (matches name, locality, address, or headline words)
-      if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase();
-        const matchesName = center.name.toLowerCase().includes(q);
-        const matchesLocality = center.locality.toLowerCase().includes(q);
-        const matchesAddress = center.fullAddress.toLowerCase().includes(q);
-        const matchesCategory = center.category.toLowerCase().includes(q);
-        const matchesBold = center.headline.bold1.toLowerCase().includes(q) || center.headline.bold2.toLowerCase().includes(q);
-        if (!matchesName && !matchesLocality && !matchesAddress && !matchesCategory && !matchesBold) {
-          return false;
-        }
-      }
-
-      // Locality filter
-      if (selectedLocality !== "All Localities") {
-        if (selectedLocality === "South Delhi") {
-          const southAreas = ["Defence Colony", "Hauz Khas", "Saket", "Vasant Kunj", "South Extension", "Greater Kailash"];
-          if (!southAreas.includes(center.locality)) return false;
-        } else if (center.locality !== selectedLocality) {
-          return false;
-        }
-      }
-
-      // Category filter
-      if (selectedCategory !== "All Activities") {
-        if (center.category !== selectedCategory) return false;
-      }
-
-      // Max price filter
-      if (center.pricePerSession > maxPrice) {
-        return false;
-      }
-
-      return true;
+    const words = searchQuery.toLowerCase().split(/\s+/).filter(Boolean);
+    return centers.filter((center) => {
+      if (selectedLocality !== ALL_AREAS && !isInArea(center, selectedLocality)) return false;
+      const text = [center.name, center.area, center.city, ...center.categories, ...center.amenities.map((a) => a.label)]
+        .join(" ")
+        .toLowerCase();
+      return words.every((word) => text.includes(word));
     });
-  }, [searchQuery, selectedLocality, selectedCategory, maxPrice]);
+  }, [centers, searchQuery, selectedLocality]);
+
+  const categoryGroups = useMemo(() => groupByCategory(filteredCenters, centers), [filteredCenters, centers]);
+
+  // Rows only help when there's plenty to browse; searches and short lists go straight to a grid
+  const showRows = view === VIEW_ROWS && !searchQuery.trim() && filteredCenters.length > PAGE_SIZE;
+  const gridCenters = isCategoryView
+    ? categoryGroups.find((group) => group.name === view)?.centers ?? []
+    : filteredCenters;
+  const remaining = gridCenters.length - visibleCount;
+
+  const contentRef = useRef<HTMLDivElement>(null);
+
+  // "See all" is pressed far down the page, so bring the new grid into view
+  const openSection = (id: string) => {
+    setView(id);
+    contentRef.current?.scrollIntoView({ block: "start" });
+  };
 
   const handleResetFilters = () => {
-    setSelectedLocality("All Localities");
-    setSelectedCategory("All Activities");
-    setMaxPrice(600);
+    setSelectedLocality(ALL_AREAS);
     setSearchQuery("");
+    setView(VIEW_ROWS);
   };
 
   return (
     <section
       id="delhi-centres"
-      ref={sectionRef}
       className="relative overflow-hidden py-16 sm:py-24 px-4 sm:px-6 lg:px-8 bg-[#000000] text-slate-100 border-t border-white/[0.08]"
     >
       {/* Subtle warm amber atmospheric depth, completely free of blue */}
@@ -531,7 +236,7 @@ export const DelhiCentersSection = () => {
 
           {/* Quick Filter Locality Chips */}
           <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
-            {["All Localities", "Connaught Place", "South Delhi", "Saket", "Hauz Khas", "Dwarka", "Vasant Kunj"].map(
+            {popularAreas.map(
               (locality) => {
                 const isActive = selectedLocality === locality;
                 return (
@@ -553,11 +258,37 @@ export const DelhiCentersSection = () => {
           </div>
         </div>
 
+        {/* ═══════════════════ ACTIVITY TILES ═══════════════════ */}
+        <div className="mb-10 sm:mb-14">
+          {status === "ready" ? (
+            <CategoryTiles
+              groups={categoryGroups}
+              selected={view}
+              onSelect={(name) => setView((current) => (current === name ? VIEW_ROWS : name))}
+            />
+          ) : status === "loading" ? (
+            <div aria-hidden="true" className="grid grid-cols-2 gap-4 md:grid-cols-4 lg:gap-6">
+              {CENTER_CATEGORIES.map((name) => (
+                <div key={name} className={`aspect-[1/1.36] animate-pulse bg-neutral-800 lg:aspect-[1/1.22] ${CARD_CORNERS}`} />
+              ))}
+            </div>
+          ) : null}
+        </div>
+
         {/* Results Counter and Active Filter Tags */}
-        <div className="mb-8 flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.08] pb-4">
-          <div className="text-xs sm:text-sm text-slate-400">
-            Showing <strong className="text-white font-bold">{filteredCenters.length}</strong> fitness centres in Delhi
-            {searchQuery && (
+        <div ref={contentRef} className="mb-6 flex min-h-11 scroll-mt-28 flex-wrap items-center justify-between gap-4">
+          <div role="status" className="text-xs sm:text-sm text-slate-400">
+            {status === "ready" ? (
+              <>
+                <strong className="text-white font-bold">{gridCenters.length}</strong>{" "}
+                {gridCenters.length === 1 ? "fitness centre" : "fitness centres"} in{" "}
+                {selectedLocality === ALL_AREAS ? "Delhi" : selectedLocality}
+                {isCategoryView && <> &middot; {view}</>}
+              </>
+            ) : status === "loading" ? (
+              "Loading fitness centres…"
+            ) : null}
+            {status === "ready" && searchQuery && (
               <span>
                 {" "}
                 matching &ldquo;<span className="text-amber-300">{searchQuery}</span>&rdquo;
@@ -565,32 +296,80 @@ export const DelhiCentersSection = () => {
             )}
           </div>
 
-          {activeFilterCount > 0 && (
+          {status === "ready" && (view !== VIEW_ROWS || activeFilterCount > 0) && (
             <button
               type="button"
-              onClick={handleResetFilters}
-              className="text-xs text-amber-400 hover:text-amber-300 font-semibold underline underline-offset-4 cursor-pointer"
+              onClick={view !== VIEW_ROWS ? () => setView(VIEW_ROWS) : handleResetFilters}
+              className="group/back flex h-11 cursor-pointer items-center gap-2 rounded-full bg-white/[0.08] px-5 text-sm font-medium text-white transition-colors hover:bg-white/[0.16]"
             >
-              Reset All Filters
+              <ArrowLeft
+                aria-hidden="true"
+                className="h-4 w-4 transition-transform duration-300 group-hover/back:-translate-x-1"
+              />
+              {view !== VIEW_ROWS ? "All activities" : "All of Delhi"}
             </button>
           )}
         </div>
 
-        {/* ═══════════════════ CARDS GRID (EXACT IMAGE 2 REPLICA) ═══════════════════ */}
-        {filteredCenters.length > 0 ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-7 max-w-6xl mx-auto">
-            {filteredCenters.map((center, index) => (
-              <CenterCard
-                key={center.id}
-                center={center}
-                index={index}
-                onBook={(c) => {
-                  setSelectedCenterForBooking(c);
-                  setBookingConfirmed(false);
-                }}
-              />
+        {/* ═══════════════════ ACTIVITY ROWS / CARDS GRID ═══════════════════ */}
+        {status === "loading" ? (
+          <div aria-hidden="true" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 items-start gap-5 lg:gap-6">
+            {Array.from({ length: 6 }, (_, i) => (
+              <div key={i} className={`aspect-[1/1.35] animate-pulse bg-neutral-800 ${CARD_CORNERS}`} />
             ))}
           </div>
+        ) : status === "error" ? (
+          <div className="text-center py-16 px-4 rounded-3xl bg-[#0D0D0D] border border-white/10 max-w-md mx-auto">
+            <h3 className="text-lg font-bold text-white">Centres didn&rsquo;t load</h3>
+            <p className="text-sm text-slate-400 mt-2">Check your connection and try again.</p>
+            <button
+              type="button"
+              onClick={() => load()}
+              className="mt-5 px-5 py-2.5 rounded-full bg-amber-400 hover:bg-amber-300 text-black text-xs font-bold transition-colors"
+            >
+              Try again
+            </button>
+          </div>
+        ) : showRows ? (
+          <div className="space-y-14 sm:space-y-16">
+            {categoryGroups
+              .filter((group) => group.centers.length > 0)
+              .map(({ name, Icon, centers: list }) => (
+                <CardRow key={name} title={name} Icon={Icon} total={list.length} onSeeAll={() => openSection(name)}>
+                  {list.slice(0, ROW_SIZE).map((center, index) => (
+                    <CenterCard key={center.id} center={center} index={index} />
+                  ))}
+                </CardRow>
+              ))}
+            <div className="text-center">
+              <button
+                type="button"
+                onClick={() => openSection(VIEW_ALL)}
+                className="cursor-pointer rounded-full bg-[#ECECEE] px-7 py-3.5 text-sm font-semibold text-neutral-950 transition-colors hover:bg-white"
+              >
+                View all {filteredCenters.length} centres
+              </button>
+            </div>
+          </div>
+        ) : gridCenters.length > 0 ? (
+          <>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 items-start gap-5 lg:gap-6">
+              {gridCenters.slice(0, visibleCount).map((center, index) => (
+                <CenterCard key={center.id} center={center} index={index} />
+              ))}
+            </div>
+            {remaining > 0 && (
+              <div className="mt-10 text-center">
+                <button
+                  type="button"
+                  onClick={() => setVisibleCount((count) => count + PAGE_SIZE)}
+                  className="cursor-pointer rounded-full bg-[#ECECEE] px-7 py-3.5 text-sm font-semibold text-neutral-950 transition-colors hover:bg-white"
+                >
+                  Show more ({remaining} left)
+                </button>
+              </div>
+            )}
+          </>
         ) : (
           /* Empty State */
           <div className="text-center py-16 px-4 rounded-3xl bg-[#0D0D0D] border border-white/10 max-w-md mx-auto">
@@ -643,14 +422,37 @@ export const DelhiCentersSection = () => {
                 </button>
               </div>
 
-              <div className="py-5 space-y-6 max-h-[70vh] overflow-y-auto pr-1">
+              <div className="py-5 space-y-6 max-h-[50vh] overflow-y-auto pr-1">
+                {/* Activity Category Filter */}
+                <div>
+                  <label className="text-xs font-bold uppercase tracking-wider text-slate-400 block mb-2.5">
+                    Activity / Training Style
+                  </label>
+                  <div className="flex flex-wrap gap-2">
+                    {CATEGORY_OPTIONS.map((cat) => (
+                      <button
+                        key={cat}
+                        type="button"
+                        onClick={() => setView(cat)}
+                        className={`px-3 py-1.5 rounded-full text-xs font-medium transition-all ${
+                          view === cat
+                            ? "bg-amber-400 text-black font-bold"
+                            : "bg-[#1A1A1A] text-slate-300 hover:bg-[#252525] border border-white/10"
+                        }`}
+                      >
+                        {cat}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
                 {/* Locality Filter */}
                 <div>
                   <label className="text-xs font-bold uppercase tracking-wider text-slate-400 block mb-2.5">
                     Locality / Area
                   </label>
                   <div className="flex flex-wrap gap-2">
-                    {LOCALITY_OPTIONS.map((loc) => (
+                    {allAreas.map((loc) => (
                       <button
                         key={loc}
                         type="button"
@@ -664,53 +466,6 @@ export const DelhiCentersSection = () => {
                         {loc}
                       </button>
                     ))}
-                  </div>
-                </div>
-
-                {/* Activity Category Filter */}
-                <div>
-                  <label className="text-xs font-bold uppercase tracking-wider text-slate-400 block mb-2.5">
-                    Activity / Training Style
-                  </label>
-                  <div className="flex flex-wrap gap-2">
-                    {CATEGORY_OPTIONS.map((cat) => (
-                      <button
-                        key={cat}
-                        type="button"
-                        onClick={() => setSelectedCategory(cat)}
-                        className={`px-3 py-1.5 rounded-full text-xs font-medium transition-all ${
-                          selectedCategory === cat
-                            ? "bg-amber-400 text-black font-bold"
-                            : "bg-[#1A1A1A] text-slate-300 hover:bg-[#252525] border border-white/10"
-                        }`}
-                      >
-                        {cat}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Max Price Slider */}
-                <div>
-                  <div className="flex items-center justify-between mb-2">
-                    <label className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                      Max Price Per Session
-                    </label>
-                    <span className="text-sm font-black text-amber-400">₹{maxPrice}</span>
-                  </div>
-                  <input
-                    type="range"
-                    min={200}
-                    max={600}
-                    step={25}
-                    value={maxPrice}
-                    onChange={(e) => setMaxPrice(Number(e.target.value))}
-                    className="w-full h-2 bg-[#1A1A1A] rounded-lg appearance-none cursor-pointer accent-amber-400"
-                  />
-                  <div className="flex justify-between text-[10px] text-slate-500 mt-1">
-                    <span>₹200</span>
-                    <span>₹400</span>
-                    <span>₹600</span>
                   </div>
                 </div>
               </div>
@@ -729,168 +484,9 @@ export const DelhiCentersSection = () => {
                   onClick={() => setIsFilterModalOpen(false)}
                   className="flex-1 py-2.5 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs uppercase tracking-wider transition-colors shadow-lg"
                 >
-                  Apply Filters ({filteredCenters.length} centres)
+                  Apply Filters ({gridCenters.length} centres)
                 </button>
               </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
-
-      {/* ═══════════════════ BOOKING / SLOT PREVIEW MODAL ═══════════════════ */}
-      <AnimatePresence>
-        {selectedCenterForBooking && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setSelectedCenterForBooking(null)}
-              className="absolute inset-0 bg-black/85 backdrop-blur-md"
-            />
-
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="relative w-full max-w-lg rounded-[36px] bg-white text-slate-900 border-[3px] border-white shadow-2xl p-6 sm:p-7 z-10 overflow-hidden"
-            >
-              {bookingConfirmed ? (
-                /* Success State */
-                <div className="text-center py-6">
-                  <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto mb-4">
-                    <CheckCircle2 size={36} />
-                  </div>
-                  <h3 className="text-2xl font-black text-neutral-900">Session Confirmed!</h3>
-                  <p className="text-sm text-neutral-600 mt-2 max-w-sm mx-auto">
-                    Your single-session slot at <strong className="text-neutral-900">{selectedCenterForBooking.name}</strong> is reserved. No contracts, no subscriptions.
-                  </p>
-
-                  <div className="my-6 p-4 rounded-2xl bg-neutral-100 text-left space-y-2 text-xs">
-                    <div className="flex justify-between">
-                      <span className="text-neutral-500">Center:</span>
-                      <span className="font-bold text-neutral-900">{selectedCenterForBooking.name}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-neutral-500">Address:</span>
-                      <span className="font-medium text-neutral-800">{selectedCenterForBooking.fullAddress}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-neutral-500">Slot:</span>
-                      <span className="font-bold text-emerald-600">{selectedCenterForBooking.nextSlot}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-neutral-500">Amount Paid:</span>
-                      <span className="font-black text-neutral-900">₹{selectedCenterForBooking.pricePerSession}</span>
-                    </div>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => setSelectedCenterForBooking(null)}
-                    className="w-full py-3 rounded-full bg-black text-white font-bold text-sm hover:bg-neutral-800 transition-colors"
-                  >
-                    Done
-                  </button>
-                </div>
-              ) : (
-                /* Slot Selection State */
-                <div>
-                  <div className="flex items-start justify-between mb-4">
-                    <div>
-                      <span className="text-[11px] font-bold uppercase tracking-wider text-neutral-400">
-                        {selectedCenterForBooking.cardNumber} • {selectedCenterForBooking.locality}
-                      </span>
-                      <h3 className="text-xl font-black text-neutral-900 mt-0.5">
-                        {selectedCenterForBooking.name}
-                      </h3>
-                      <p className="text-xs text-neutral-500 mt-1 flex items-center gap-1">
-                        <MapPin size={12} className="text-amber-500" />
-                        {selectedCenterForBooking.fullAddress}
-                      </p>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => setSelectedCenterForBooking(null)}
-                      className="w-8 h-8 rounded-full bg-neutral-100 text-neutral-500 hover:text-neutral-900 flex items-center justify-center"
-                    >
-                      <X size={16} />
-                    </button>
-                  </div>
-
-                  {/* Thumbnail */}
-                  <div className="relative w-full h-36 rounded-2xl overflow-hidden mb-5">
-                    <img
-                      src={selectedCenterForBooking.image}
-                      alt={selectedCenterForBooking.name}
-                      className="w-full h-full object-cover"
-                    />
-                    <div className="absolute top-2 right-2 px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-md text-amber-300 text-xs font-bold flex items-center gap-1 border border-white/20">
-                      <Star size={11} className="fill-amber-400 text-amber-400" />
-                      {selectedCenterForBooking.rating}
-                    </div>
-                  </div>
-
-                  {/* Included Amenities */}
-                  <div className="mb-5">
-                    <span className="text-xs font-bold text-neutral-700 block mb-2">
-                      Included with this session pass:
-                    </span>
-                    <div className="grid grid-cols-2 gap-2 text-xs text-neutral-600">
-                      {selectedCenterForBooking.amenities.map((a) => (
-                        <div key={a} className="flex items-center gap-1.5">
-                          <Check size={13} className="text-emerald-600 stroke-[3]" />
-                          <span>{a}</span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Choose Slot */}
-                  <div className="mb-6">
-                    <span className="text-xs font-bold text-neutral-700 block mb-2">
-                      Select Workout Slot:
-                    </span>
-                    <div className="grid grid-cols-3 gap-2">
-                      {["Morning (07:00 AM)", "Evening (06:00 PM)", "Night (08:30 PM)"].map((slot, i) => (
-                        <button
-                          key={slot}
-                          type="button"
-                          className={`p-2 rounded-xl text-center text-xs font-bold border transition-all ${
-                            i === 1
-                              ? "border-black bg-neutral-900 text-white"
-                              : "border-neutral-200 bg-neutral-50 text-neutral-700 hover:bg-neutral-100"
-                          }`}
-                        >
-                          {slot}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Price & Checkout */}
-                  <div className="pt-4 border-t border-neutral-100 flex items-center justify-between">
-                    <div>
-                      <span className="text-[10px] text-neutral-400 font-bold uppercase block">
-                        Total for 1 session
-                      </span>
-                      <span className="text-2xl font-black text-neutral-900">
-                        ₹{selectedCenterForBooking.pricePerSession}
-                      </span>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => setBookingConfirmed(true)}
-                      className="px-6 py-3 rounded-full bg-black text-white font-bold text-sm hover:bg-neutral-800 transition-colors shadow-lg active:scale-95 flex items-center gap-2"
-                    >
-                      <ShieldCheck size={16} />
-                      Confirm & Pay
-                    </button>
-                  </div>
-                </div>
-              )}
             </motion.div>
           </div>
         )}

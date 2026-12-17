@@ -1,0 +1,1 @@
+import{j as s}from"./index-CfTF_3BD.js";import{S as m}from"./SnowLayer-CVr5sAnv.js";import"./snow-engine-BJNisnSN.js";/* empty css                  */const n=({id:o,seed:r,size:t,radiusClass:a})=>s.jsx(m,{id:o,seed:r,scale:t==="lg"?1:.72,delay:.5,radiusClass:a});export{n as default};
